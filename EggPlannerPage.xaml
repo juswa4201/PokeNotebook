@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PokeNotebook.ViewModels"
+             xmlns:models="clr-namespace:PokeNotebook.Models"
+             xmlns:services="clr-namespace:PokeNotebook.Services"
+             xmlns:controls="clr-namespace:PokeNotebook.Controls"
+             x:Class="PokeNotebook.Views.EggPlannerPage"
+             x:Name="EggPlannerRoot"
+             x:DataType="vm:EggPlannerViewModel"
+             Title="Egg Incubator"
+             Shell.NavBarIsVisible="False"
+             Shell.FlyoutBehavior="Disabled"
+             BackgroundColor="{StaticResource HatchTeal}">
+    <Grid>
+        <!-- Full-screen classic hatching backdrop -->
+        <GraphicsView InputTransparent="True">
+            <GraphicsView.Drawable>
+                <controls:HatchBackdropDrawable />
+            </GraphicsView.Drawable>
+        </GraphicsView>
+
+        <Grid Padding="12,10,12,8" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="8">
+
+            <!-- Header: back button + title plate + xN count -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <Button Style="{StaticResource PixelBackButton}" Clicked="OnBackClicked" />
+                <Border Grid.Column="1" Style="{StaticResource PixelFrame}" Padding="2">
+                    <Border Style="{StaticResource PixelFrameInner}" Padding="6,4" BackgroundColor="{StaticResource HatchSage}">
+                        <Label Text="EGG INCUBATOR" Style="{StaticResource PixelLabel}" FontSize="20"
+                               HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" />
+                    </Border>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource PixelFrame}" Padding="8,4" VerticalOptions="Center" Margin="0">
+                    <Label Text="{Binding Eggs.Count, StringFormat='x{0}'}" Style="{StaticResource PixelLabel}" FontSize="18" />
+                </Border>
+            </Grid>
+
+            <!-- Add egg + live search predictions -->
+            <VerticalStackLayout Grid.Row="1" Spacing="4">
+                <Border Style="{StaticResource PixelFrame}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Padding="6,0,0,0">
+                        <Entry Placeholder="Pokemon name (e.g. togepi)" Text="{Binding SearchName}"
+                               Style="{StaticResource PixelEntry}" ReturnType="Done" ReturnCommand="{Binding AddEggCommand}" />
+                        <Button Grid.Column="1" Text="ADD EGG" Command="{Binding AddEggCommand}" Style="{StaticResource PixelRedButton}" />
+                    </Grid>
+                </Border>
+
+                <Border IsVisible="{Binding HasSuggestions}" Style="{StaticResource PixelFrame}" BackgroundColor="White" Padding="2">
+                    <CollectionView ItemsSource="{Binding Suggestions}" MaximumHeightRequest="180">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="services:PokemonIndexEntry">
+                                <Border BackgroundColor="#F8F8F8" Padding="10,8" Stroke="#D0D8E0" StrokeThickness="1">
+                                    <Label Text="{Binding DisplayText}" Style="{StaticResource PixelLabel}" FontSize="18" />
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={x:Reference EggPlannerRoot}, Path=BindingContext.SelectSuggestionCommand}"
+                                                              CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Border>
+            </VerticalStackLayout>
+
+            <Label Grid.Row="2" Text="{Binding Status}" TextColor="#B00020" FontSize="16" />
+
+            <!-- Carousel of eggs directly on the stepped backdrop -->
+            <Grid Grid.Row="3">
+                <CarouselView x:Name="EggCarousel" ItemsSource="{Binding Eggs}"
+                              CurrentItem="{Binding SelectedEgg, Mode=TwoWay}"
+                              IndicatorView="EggDots"
+                              IsBounceEnabled="False" IsSwipeEnabled="True" Loop="False"
+                              ItemsLayout="HorizontalList">
+                    <CarouselView.ItemTemplate>
+                        <DataTemplate x:DataType="models:EggEntry">
+                            <Grid RowDefinitions="*,Auto" Padding="8,4">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference EggPlannerRoot}, Path=BindingContext.EggTappedCommand}"
+                                                          CommandParameter="{Binding .}" />
+                                </Grid.GestureRecognizers>
+
+                                <!-- Center 190x190 pixel egg stage PNG or 100% 3-layer open eggshell + Diamond/Pearl sprite -->
+                                <Grid Grid.Row="0" VerticalOptions="Center" HorizontalOptions="Center">
+                                    <Grid WidthRequest="190" HeightRequest="190" HorizontalOptions="Center" VerticalOptions="Center">
+                                        <!-- 0%–99%: intact/cracking pixel egg -->
+                                        <Image Source="{Binding EggStageImage}" Aspect="AspectFit" HeightRequest="180" WidthRequest="180"
+                                               IsVisible="{Binding ShowIntactEgg}" />
+
+                                        <!-- 100%: 3-layer composite (back shell -> Pokémon -> front rim -> sparkles) -->
+                                        <Image ZIndex="0" Source="egg_hatched_shell.png" Aspect="AspectFit" HeightRequest="190" WidthRequest="190"
+                                               IsVisible="{Binding IsComplete}" />
+                                        <controls:SilhouetteImage ZIndex="1" Source="{Binding HatchedSpriteUrl}" Aspect="AspectFit"
+                                                                  HeightRequest="130" WidthRequest="130" Margin="0,0,0,18"
+                                                                  VerticalOptions="Center" HorizontalOptions="Center"
+                                                                  IsVisible="{Binding IsComplete}"
+                                                                  IsSilhouette="{Binding IsNotRevealed}" />
+                                        <Image ZIndex="2" Source="egg_hatched_front_rim.png" Aspect="AspectFit" HeightRequest="190" WidthRequest="190"
+                                               InputTransparent="True" IsVisible="{Binding IsComplete}" />
+
+                                        <!-- Pixel sparkles at 100% -->
+                                        <Path ZIndex="3" IsVisible="{Binding IsComplete}" Fill="#FFF8C0" Stroke="#F8D030" StrokeThickness="2"
+                                              Data="M 12,24 H 18 V 18 H 22 V 24 H 28 V 28 H 22 V 34 H 18 V 28 H 12 Z M 154,132 H 160 V 126 H 164 V 132 H 170 V 136 H 164 V 142 H 160 V 136 H 154 Z" />
+                                    </Grid>
+
+                                    <Border Style="{StaticResource PixelFrame}" Padding="6,2"
+                                            HorizontalOptions="End" VerticalOptions="Start">
+                                        <Label Text="{Binding PercentComplete, StringFormat='{0}%'}" Style="{StaticResource PixelLabel}" FontSize="16" />
+                                    </Border>
+                                </Grid>
+
+                                <!-- Status & buttons directly on the cream/white floor -->
+                                <VerticalStackLayout Grid.Row="1" Spacing="6" Padding="8,4,8,8">
+                                    <Label Text="{Binding EggColorDisplayName, StringFormat='{0} EGG'}"
+                                           Style="{StaticResource PixelLabel}" FontSize="26" HorizontalTextAlignment="Center" />
+                                    <Label Text="{Binding StageText}" IsVisible="{Binding IsNotRevealed}"
+                                           Style="{StaticResource PixelLabel}" FontSize="20" HorizontalTextAlignment="Center" />
+                                    <Label Text="{Binding DisplayName}" IsVisible="{Binding IsRevealed}"
+                                           Style="{StaticResource PixelLabel}" FontSize="26" HorizontalTextAlignment="Center" />
+                                    <Label Style="{StaticResource PixelCaption}" FontSize="18" HorizontalTextAlignment="Center">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding StepsLabel}" />
+                                                <Span Text="  •  " />
+                                                <Span Text="{Binding StepsWalked, StringFormat='{0:N0}'}" />
+                                                <Span Text=" of " />
+                                                <Span Text="{Binding StepsRequired, StringFormat='{0:N0}'}" />
+                                                <Span Text=" steps walked" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Border StrokeShape="Rectangle" Stroke="#383848" StrokeThickness="2" BackgroundColor="#C8D0C8" HeightRequest="14" Padding="0">
+                                        <ProgressBar Progress="{Binding Progress}" ProgressColor="{StaticResource SelectTeal}" BackgroundColor="Transparent" />
+                                    </Border>
+                                    <HorizontalStackLayout Spacing="10" HorizontalOptions="Center" Margin="0,4,0,0">
+                                        <Button Text="{Binding WalkButtonText}" IsVisible="{Binding CanWalk}" Style="{StaticResource PixelButton}" FontSize="20"
+                                                Command="{Binding Source={x:Reference EggPlannerRoot}, Path=BindingContext.WalkCommand}" CommandParameter="{Binding .}" />
+                                        <Button Text="HATCH" IsVisible="{Binding CanReveal}" Style="{StaticResource PixelButton}" FontSize="20" BackgroundColor="#F8D030"
+                                                Command="{Binding Source={x:Reference EggPlannerRoot}, Path=BindingContext.RevealEggCommand}" CommandParameter="{Binding .}" />
+                                        <Button Text="DONE" IsVisible="{Binding IsRevealed}" Style="{StaticResource PixelButton}" FontSize="20"
+                                                Command="{Binding Source={x:Reference EggPlannerRoot}, Path=BindingContext.OpenPokemonCommand}" CommandParameter="{Binding .}" />
+                                        <Button Text="REMOVE" Style="{StaticResource PixelRedButton}" FontSize="20"
+                                                Command="{Binding Source={x:Reference EggPlannerRoot}, Path=BindingContext.RemoveCommand}" CommandParameter="{Binding .}" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </DataTemplate>
+                    </CarouselView.ItemTemplate>
+                </CarouselView>
+
+                <Border IsVisible="{Binding HasNoEggs}" Style="{StaticResource PixelFrame}" VerticalOptions="Center">
+                    <Border Style="{StaticResource PixelFrameInner}" BackgroundColor="{StaticResource HatchCream}">
+                        <Label Text="No eggs in the incubator yet. Add a Pokemon to start planning its hatch."
+                               Style="{StaticResource PixelLabel}" HorizontalTextAlignment="Center" />
+                    </Border>
+                </Border>
+            </Grid>
+
+            <!-- Subtle page dots + compact 48x48 egg sprite thumbnails -->
+            <VerticalStackLayout Grid.Row="4" Spacing="4" HorizontalOptions="Center">
+                <IndicatorView x:Name="EggDots" IndicatorColor="#90A098" SelectedIndicatorColor="#20C997"
+                               IndicatorSize="6" HorizontalOptions="Center" />
+                <CollectionView ItemsSource="{Binding Eggs}" HeightRequest="54"
+                                HorizontalOptions="Center" HorizontalScrollBarVisibility="Never">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Horizontal" ItemSpacing="6" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:EggEntry">
+                            <Border StrokeShape="Rectangle" StrokeThickness="2" Stroke="{Binding ThumbnailBorderColor}"
+                                    BackgroundColor="{StaticResource HatchCream}" WidthRequest="48" HeightRequest="48" Padding="3">
+                                <Image Source="{Binding ThumbnailSource}" Aspect="AspectFit" />
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference EggPlannerRoot}, Path=BindingContext.SelectEggCommand}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
+</ContentPage>

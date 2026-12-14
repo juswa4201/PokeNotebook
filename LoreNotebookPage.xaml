@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PokeNotebook.ViewModels"
+             xmlns:models="clr-namespace:PokeNotebook.Models"
+             xmlns:services="clr-namespace:PokeNotebook.Services"
+             xmlns:controls="clr-namespace:PokeNotebook.Controls"
+             x:Class="PokeNotebook.Views.LoreNotebookPage"
+             x:Name="LoreRoot"
+             x:DataType="vm:LoreNotebookViewModel"
+             Title="Pokedex"
+             Shell.NavBarIsVisible="False"
+             Shell.FlyoutBehavior="Disabled"
+             BackgroundColor="{StaticResource GbaTeal}">
+    <ScrollView BackgroundColor="#389888">
+        <VerticalStackLayout Padding="0" Spacing="0">
+
+            <!-- ===== Solid Gen 3 Teal Header + Search + Folder Tabs ===== -->
+            <VerticalStackLayout BackgroundColor="#389888" Padding="12,10,12,0" Spacing="8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Button Style="{StaticResource PixelBackButton}" Clicked="OnBackClicked" />
+                    <Border Grid.Column="1" StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="2">
+                        <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="{StaticResource DexRed}" Padding="8,4">
+                            <Label Text="POKEDEX" TextColor="White" FontSize="20" HorizontalTextAlignment="Center" />
+                        </Border>
+                    </Border>
+                </Grid>
+
+                <!-- Search + live predictions -->
+                <VerticalStackLayout Spacing="4">
+                    <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="2">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Padding="6,0,0,0" BackgroundColor="{StaticResource GbaIceBlue}">
+                            <Entry Placeholder="Name or Pokedex No." Text="{Binding SearchName}" Style="{StaticResource PixelEntry}"
+                                   ReturnType="Search" ReturnCommand="{Binding SearchCommand}" />
+                            <Button Grid.Column="1" Text="SEARCH" Command="{Binding SearchCommand}" Style="{StaticResource PixelRedButton}" />
+                        </Grid>
+                    </Border>
+
+                    <Border IsVisible="{Binding HasSuggestions}" Style="{StaticResource PixelFrame}" BackgroundColor="White" Padding="2">
+                        <CollectionView ItemsSource="{Binding Suggestions}" MaximumHeightRequest="200">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="services:PokemonIndexEntry">
+                                    <Border BackgroundColor="#F8F8F8" Padding="10,8" Stroke="#D0D8E0" StrokeThickness="1">
+                                        <Label Text="{Binding DisplayText}" Style="{StaticResource PixelLabel}" FontSize="18" />
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={x:Reference LoreRoot}, Path=BindingContext.SelectSuggestionCommand}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </Border>
+                </VerticalStackLayout>
+
+                <Label Text="{Binding Status}" TextColor="#FFD0D6" FontSize="16" />
+
+                <!-- Flush Top Notched Folder Tabs -->
+                <Grid IsVisible="{Binding HasPokemon}" Padding="0,2,0,0" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                    <Border Grid.Column="0" StrokeShape="RoundRectangle 6,6,0,0" Stroke="#806830" StrokeThickness="2"
+                            BackgroundColor="{Binding ProfileTabColor}" Padding="6,6">
+                        <Label Text="PROFILE" TextColor="#383848" FontSize="16" HorizontalTextAlignment="Center" />
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="PROFILE" />
+                        </Border.GestureRecognizers>
+                    </Border>
+                    <Border Grid.Column="1" StrokeShape="RoundRectangle 6,6,0,0" Stroke="#806830" StrokeThickness="2"
+                            BackgroundColor="{Binding FunFactTabColor}" Padding="6,6">
+                        <Label Text="FUN FACT" TextColor="#383848" FontSize="16" HorizontalTextAlignment="Center" />
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="FUN FACT" />
+                        </Border.GestureRecognizers>
+                    </Border>
+                    <Border Grid.Column="2" StrokeShape="RoundRectangle 6,6,0,0" Stroke="#806830" StrokeThickness="2"
+                            BackgroundColor="{Binding BackgroundTabColor}" Padding="6,6">
+                        <Label Text="BACKGROUND" TextColor="#383848" FontSize="16" HorizontalTextAlignment="Center" />
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="BACKGROUND" />
+                        </Border.GestureRecognizers>
+                    </Border>
+                </Grid>
+            </VerticalStackLayout>
+
+            <!-- ================= MAIN CONTENT (Cream/Gold Checkered Background) ================= -->
+            <Grid>
+                <GraphicsView InputTransparent="True">
+                    <GraphicsView.Drawable>
+                        <controls:CheckerFrameDrawable />
+                    </GraphicsView.Drawable>
+                </GraphicsView>
+
+                <VerticalStackLayout Padding="12,12,12,24" Spacing="10">
+
+                    <VerticalStackLayout Spacing="10" IsVisible="{Binding HasPokemon}">
+                        <!-- ================= TAB 1: SPECIES PROFILE ================= -->
+                        <VerticalStackLayout Spacing="10" IsVisible="{Binding IsProfileTab}">
+
+                            <!-- Compact Showcase Card: 150x150 sprite left, info right -->
+                            <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="{StaticResource GbaIceBlue}" Padding="10">
+                                    <Grid ColumnDefinitions="150,*" ColumnSpacing="10">
+                                        <Image Source="{Binding CurrentSpriteImageUrl}" Aspect="AspectFit" HeightRequest="150" WidthRequest="150" VerticalOptions="Center" />
+
+                                        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="4">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <Label Text="{Binding DexNumberText}" TextColor="{StaticResource GbaBlue}" FontSize="18" VerticalOptions="Center" />
+                                                <Border Grid.Column="1" StrokeShape="Rectangle" Stroke="#383848" StrokeThickness="2"
+                                                        BackgroundColor="#F8D030" Padding="6,2">
+                                                    <Label Text="{Binding GenerationBadge}" TextColor="#383848" FontSize="16" />
+                                                </Border>
+                                            </Grid>
+                                            <Label Grid.Row="1" Text="{Binding PokemonNameUpper}" TextColor="#202840" FontSize="28" LineBreakMode="TailTruncation" />
+                                            <Label Grid.Row="2" Text="{Binding GenusUpper}" TextColor="#405078" FontSize="18" LineBreakMode="TailTruncation" />
+                                            <HorizontalStackLayout Grid.Row="3" Spacing="6" VerticalOptions="Center" BindableLayout.ItemsSource="{Binding PokemonTypes}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:PokemonTypeBadge">
+                                                        <Border StrokeShape="Rectangle" Stroke="#383848" StrokeThickness="2"
+                                                                BackgroundColor="{Binding BackgroundColor}" Padding="8,2">
+                                                            <Label Text="{Binding DisplayName}" TextColor="White" FontSize="16" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </HorizontalStackLayout>
+                                            <Button Grid.Row="4" Text="NEXT IMAGE &#x25BA;" Command="{Binding NextSpriteCommand}"
+                                                    IsVisible="{Binding HasMultipleSprites}" Style="{StaticResource PixelButton}"
+                                                    FontSize="16" Padding="8,2" MinimumHeightRequest="36" HeightRequest="36" HorizontalOptions="End" />
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </Border>
+
+                            <!-- Side-by-side BASE STATS & MOVES -->
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <!-- Left: BASE STATS -->
+                                <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                    <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="#F0F8FF" Padding="4,6">
+                                        <VerticalStackLayout Spacing="4">
+                                            <Label Text="BASE STATS" Style="{StaticResource PixelHeader}" FontSize="17" HorizontalTextAlignment="Center" />
+                                            <controls:StatHexagonView Values="{Binding HexStatValues}" HeightRequest="160" />
+                                            <Label Style="{StaticResource PixelLabel}" FontSize="15" HorizontalTextAlignment="Center">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="TOTAL " />
+                                                        <Span Text="{Binding TotalStatsText}" TextColor="#1878C0" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </Border>
+
+                                <!-- Right: MOVES -->
+                                <Border Grid.Column="1" StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                    <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="{StaticResource GbaIceBlue}" Padding="6">
+                                        <VerticalStackLayout Spacing="5">
+                                            <Label Text="MOVES" Style="{StaticResource PixelHeader}" FontSize="17" HorizontalTextAlignment="Center" />
+                                            <VerticalStackLayout Spacing="5" BindableLayout.ItemsSource="{Binding Moves}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:MoveRow">
+                                                        <Border StrokeShape="Rectangle" Stroke="#383848" StrokeThickness="2" BackgroundColor="#F8F8F8" Padding="5,4">
+                                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                                                <Border StrokeShape="Rectangle" StrokeThickness="0" BackgroundColor="{Binding Type.BackgroundColor}" Padding="6,2" VerticalOptions="Center">
+                                                                    <Label Text="{Binding Type.DisplayName}" TextColor="White" FontSize="12" />
+                                                                </Border>
+                                                                <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                                                                    <Label Text="{Binding Name}" Style="{StaticResource PixelLabel}" FontSize="14" FontAttributes="Bold"
+                                                                           LineBreakMode="TailTruncation" />
+                                                                    <Label Text="{Binding PpText}" Style="{StaticResource PixelCaption}" FontSize="12" />
+                                                                </VerticalStackLayout>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </Border>
+                            </Grid>
+
+                            <!-- Quick facts -->
+                            <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="#F0F8FF" Padding="10">
+                                    <VerticalStackLayout Spacing="8">
+                                        <Label Text="QUICK FACTS" Style="{StaticResource PixelHeader}" FontSize="20" />
+                                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                                            <VerticalStackLayout Grid.Row="0" Grid.Column="0"><Label Text="HEIGHT" Style="{StaticResource PixelCaption}" /><Label Text="{Binding HeightText}" Style="{StaticResource PixelLabel}" /></VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Row="0" Grid.Column="1"><Label Text="WEIGHT" Style="{StaticResource PixelCaption}" /><Label Text="{Binding WeightText}" Style="{StaticResource PixelLabel}" /></VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Row="1" Grid.Column="0"><Label Text="GENDER" Style="{StaticResource PixelCaption}" /><Label Text="{Binding GenderText}" Style="{StaticResource PixelLabel}" FontSize="18" /></VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Row="1" Grid.Column="1"><Label Text="CAPTURE RATE" Style="{StaticResource PixelCaption}" /><Label Text="{Binding CaptureRate}" Style="{StaticResource PixelLabel}" /></VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Row="2" Grid.Column="0"><Label Text="BASE HAPPINESS" Style="{StaticResource PixelCaption}" /><Label Text="{Binding BaseHappiness}" Style="{StaticResource PixelLabel}" /></VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Row="2" Grid.Column="1"><Label Text="GROWTH RATE" Style="{StaticResource PixelCaption}" /><Label Text="{Binding GrowthRate}" Style="{StaticResource PixelLabel}" /></VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Row="3" Grid.Column="0"><Label Text="EGG GROUPS" Style="{StaticResource PixelCaption}" /><Label Text="{Binding EggGroupsText}" Style="{StaticResource PixelLabel}" /></VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Row="3" Grid.Column="1"><Label Text="HATCH STEPS" Style="{StaticResource PixelCaption}" /><Label Text="{Binding HatchStepsText}" Style="{StaticResource PixelLabel}" /></VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Row="4" Grid.Column="0"><Label Text="CLASS" Style="{StaticResource PixelCaption}" /><Label Text="{Binding ClassText}" Style="{StaticResource PixelLabel}" /></VerticalStackLayout>
+                                        </Grid>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </Border>
+
+                            <!-- Abilities -->
+                            <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="#F0F8FF" Padding="10">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="ABILITIES" Style="{StaticResource PixelHeader}" FontSize="20" />
+                                        <Label Text="{Binding AbilitiesText}" Style="{StaticResource PixelLabel}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </Border>
+
+                            <!-- Evolution + habitat -->
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                    <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="#F0F8FF" Padding="8">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Label Text="EVOLUTION" Style="{StaticResource PixelHeader}" FontSize="20" />
+                                            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding EvolutionStages}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:EvolutionStage">
+                                                        <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="{Binding BackgroundColor}" Padding="6,4">
+                                                            <VerticalStackLayout>
+                                                                <Label Text="{Binding Name}" TextColor="{Binding TextColor}" FontSize="18" />
+                                                                <Label Text="{Binding RequirementText}" TextColor="{Binding TextColor}" FontSize="16" Opacity="0.85" />
+                                                            </VerticalStackLayout>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </Border>
+                                <Border Grid.Column="1" StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                    <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="#D8F0C8" Padding="8">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Label Text="PRIMARY HABITAT" Style="{StaticResource PixelHeader}" FontSize="20" />
+                                            <Label Text="{Binding Habitat}" Style="{StaticResource PixelLabel}" FontSize="18" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </Border>
+                            </Grid>
+
+                            <!-- Field note input -->
+                            <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="#F0F8FF" Padding="10">
+                                    <VerticalStackLayout Spacing="8">
+                                        <Label Text="ADD A FIELD NOTE" Style="{StaticResource PixelHeader}" FontSize="20" />
+                                        <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="White" Padding="6">
+                                            <Editor Text="{Binding MyNotes}" Placeholder="Add a Field Note" AutoSize="TextChanges"
+                                                    MinimumHeightRequest="80" FontFamily="PokemonPixel" FontSize="18"
+                                                    BackgroundColor="White" TextColor="#383848" PlaceholderColor="#8890A0" />
+                                        </Border>
+                                        <Button Text="SAVE TO NOTEBOOK" Command="{Binding SaveCommand}" Style="{StaticResource PixelRedButton}" FontSize="18" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <!-- ================= TAB 2 & 3: EXACT GEN 3 LORE VIEW ================= -->
+                        <VerticalStackLayout Spacing="10" IsVisible="{Binding IsLoreTab}">
+                            <!-- Upper Ice-Blue Card (Double #4878C8 Border) -->
+                            <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="{StaticResource GbaIceBlue}" Padding="10">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                        <!-- Left: 185x185 Diamond/Pearl portrait box -->
+                                        <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" Padding="3" BackgroundColor="White" VerticalOptions="Center">
+                                            <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2"
+                                                    BackgroundColor="{StaticResource GbaIceBlue}" WidthRequest="185" HeightRequest="185">
+                                                <Image Source="{Binding CurrentSpriteImageUrl}" Aspect="AspectFit" HeightRequest="175" WidthRequest="175" />
+                                            </Border>
+                                        </Border>
+
+                                        <!-- Right: No., Name, Category, HT/WT, Type pills (no footprint badge) -->
+                                        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                                            <Label Text="{Binding GbaDexNumberText}" Style="{StaticResource PixelLabel}" FontSize="20" VerticalOptions="Center" />
+                                            <Label Grid.Row="1" Text="{Binding PokemonNameUpper}" TextColor="#202840" FontSize="26" LineBreakMode="TailTruncation" />
+                                            <Label Grid.Row="2" Text="{Binding Genus}" Style="{StaticResource PixelCaption}" FontSize="18" />
+                                            <Label Grid.Row="3" Style="{StaticResource PixelLabel}" FontSize="18">
+                                                <Label.FormattedText>
+                                                    <FormattedString><Span Text="HT  " /><Span Text="{Binding HeightText}" /></FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                            <Label Grid.Row="4" Style="{StaticResource PixelLabel}" FontSize="18">
+                                                <Label.FormattedText>
+                                                    <FormattedString><Span Text="WT  " /><Span Text="{Binding WeightText}" /></FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                            <HorizontalStackLayout Grid.Row="5" Spacing="4" BindableLayout.ItemsSource="{Binding PokemonTypes}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:PokemonTypeBadge">
+                                                        <Border StrokeShape="Rectangle" Stroke="#383848" StrokeThickness="1" BackgroundColor="{Binding BackgroundColor}" Padding="8,2">
+                                                            <Label Text="{Binding DisplayName}" TextColor="White" FontSize="16" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </HorizontalStackLayout>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </Border>
+
+                            <!-- Lower Wide Ice-Blue Card (Double #4878C8 Border) -->
+                            <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                                <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="#F0F8FF" Padding="12,10">
+                                    <VerticalStackLayout Spacing="6">
+                                        <!-- FUN FACT tab: ANIME LORE + FUN FACT -->
+                                        <VerticalStackLayout IsVisible="{Binding IsFunFactTab}" Spacing="6">
+                                            <Label Text="ANIME LORE" Style="{StaticResource PixelHeader}" FontSize="18" TextColor="#4878C8" FontAttributes="Bold" />
+                                            <Label Text="{Binding AnimeLore}" Style="{StaticResource PixelLabel}" FontSize="18" LineHeight="1.35" />
+                                            <Label Text="FUN FACT" Style="{StaticResource PixelHeader}" FontSize="18" TextColor="#4878C8" FontAttributes="Bold" Margin="0,12,0,0" />
+                                            <Label Text="{Binding FunFactLore}" Style="{StaticResource PixelLabel}" FontSize="18" LineHeight="1.35" />
+                                        </VerticalStackLayout>
+                                        <!-- BACKGROUND tab: Game Lore -->
+                                        <VerticalStackLayout IsVisible="{Binding IsBackgroundTab}" Spacing="6">
+                                            <Label Text="BACKGROUND" Style="{StaticResource PixelHeader}" FontSize="18" TextColor="#4878C8" FontAttributes="Bold" />
+                                            <Label Text="{Binding BackgroundLore}" Style="{StaticResource PixelLabel}" FontSize="18" LineHeight="1.35" />
+                                        </VerticalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </Border>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- ================= GEN 3 PC BOX (6:5 locked 330x275) ================= -->
+                    <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="3" BackgroundColor="White" Padding="3">
+                        <Border StrokeShape="Rectangle" Stroke="{StaticResource GbaBlue}" StrokeThickness="2" BackgroundColor="{StaticResource GbaIceBlue}" Padding="8">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                    <Button Text="&#x25C4;" Command="{Binding PreviousBoxCommand}" Style="{StaticResource PixelButton}" WidthRequest="46" />
+                                    <Border Grid.Column="1" StrokeShape="Rectangle" Stroke="#305828" StrokeThickness="3" BackgroundColor="#F8F8F8" Padding="2">
+                                        <Border StrokeShape="Rectangle" Stroke="#507840" StrokeThickness="2" BackgroundColor="{Binding BoxHeaderColor}" Padding="6,4">
+                                            <Label Text="{Binding BoxTitle}" Style="{StaticResource PixelLabel}" FontSize="20" HorizontalTextAlignment="Center" />
+                                        </Border>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding CycleWallpaperCommand}" />
+                                        </Border.GestureRecognizers>
+                                    </Border>
+                                    <Button Grid.Column="2" Text="&#x25BA;" Command="{Binding NextBoxCommand}" Style="{StaticResource PixelButton}" WidthRequest="46" />
+                                </Grid>
+
+                                <Border StrokeShape="Rectangle" Stroke="#305828" StrokeThickness="3" Padding="0" HorizontalOptions="Center"
+                                        WidthRequest="336" HeightRequest="281">
+                                    <Grid WidthRequest="330" HeightRequest="275">
+                                        <controls:PcBoxWallpaperView WallpaperIndex="{Binding WallpaperIndex}" InputTransparent="True" />
+
+                                        <!-- 6x5 slots (55x55 each, 52x52 front pixel sprites) -->
+                                        <AbsoluteLayout BindableLayout.ItemsSource="{Binding PcSlots}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:PcBoxSlot">
+                                                    <Grid AbsoluteLayout.LayoutBounds="{Binding Bounds}" Padding="0" BackgroundColor="Transparent">
+                                                        <Border StrokeShape="Rectangle" Stroke="#F8F8F8" StrokeThickness="3" BackgroundColor="#40FFFFFF"
+                                                                IsVisible="{Binding IsHighlighted}" />
+                                                        <Image Source="{Binding SpriteUrl}" IsVisible="{Binding IsOccupied}" Aspect="AspectFit"
+                                                               WidthRequest="52" HeightRequest="52" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" />
+                                                        <Grid.GestureRecognizers>
+                                                            <TapGestureRecognizer Command="{Binding Source={x:Reference LoreRoot}, Path=BindingContext.TapSlotCommand}"
+                                                                                  CommandParameter="{Binding .}" />
+                                                        </Grid.GestureRecognizers>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </AbsoluteLayout>
+
+                                        <!-- Compact RPG Speech-Bubble Popup (with VIEW, DELETE, ✕) -->
+                                        <AbsoluteLayout InputTransparent="True" CascadeInputTransparent="False">
+                                            <Border AbsoluteLayout.LayoutBounds="{Binding BubbleBounds}" IsVisible="{Binding IsBubbleVisible}"
+                                                    MaximumWidthRequest="270" StrokeShape="Rectangle" Stroke="#383848" StrokeThickness="3" BackgroundColor="#F8F8F8" Padding="2">
+                                                <Border StrokeShape="Rectangle" Stroke="#A0A8B8" StrokeThickness="2" BackgroundColor="White" Padding="10,6">
+                                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4" VerticalOptions="Center">
+                                                        <Label Style="{StaticResource PixelLabel}" FontSize="15" MaxLines="2" LineBreakMode="TailTruncation" VerticalOptions="Center">
+                                                            <Label.FormattedText>
+                                                                <FormattedString>
+                                                                    <Span Text="{Binding ActiveSlot.Note.DisplayName}" FontAttributes="Bold" />
+                                                                    <Span Text=" — &quot;" />
+                                                                    <Span Text="{Binding ActiveSlot.Note.NoteText}" />
+                                                                    <Span Text="&quot;" />
+                                                                </FormattedString>
+                                                            </Label.FormattedText>
+                                                        </Label>
+                                                        <Button Grid.Column="1" Text="VIEW" Command="{Binding ViewActiveSlotCommand}" Style="{StaticResource PixelButton}"
+                                                                BackgroundColor="#389888" TextColor="White" FontSize="13" Padding="8,4" MinimumHeightRequest="28" HeightRequest="28" VerticalOptions="Center" />
+                                                        <Button Grid.Column="2" Text="DELETE" Command="{Binding DeleteActiveSlotCommand}" Style="{StaticResource PixelRedButton}"
+                                                                FontSize="13" Padding="8,4" MinimumHeightRequest="28" HeightRequest="28" VerticalOptions="Center" />
+                                                        <Button Grid.Column="3" Text="&#x2715;" Command="{Binding CloseBubbleCommand}" Style="{StaticResource PixelButton}"
+                                                                FontSize="13" Padding="6,4" MinimumHeightRequest="28" HeightRequest="28" VerticalOptions="Center" />
+                                                    </Grid>
+                                                </Border>
+                                            </Border>
+                                        </AbsoluteLayout>
+                                    </Grid>
+                                </Border>
+
+                                <Label Text="Tap a Pokemon to read its field note." Style="{StaticResource PixelCaption}" HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </Border>
+                </VerticalStackLayout>
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
